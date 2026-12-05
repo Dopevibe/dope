@@ -1,4 +1,4 @@
-# DOPE Download Manager
+# DOPE Download Manager (DOPE Downloader)
 
 <p align="center">
   <img src="docs/images/logo.png" alt="DOPE Download Manager logo" width="152">
