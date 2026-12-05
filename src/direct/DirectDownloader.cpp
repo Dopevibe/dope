@@ -1816,30 +1816,56 @@ void DirectDownloader::RunTaskCoordinator(std::shared_ptr<TaskContext> ctx) {
         std::string specPath = ctx->task->GetSpeculativeTempPath();
         uint64_t expectedKnown = ctx->task->GetProgress().totalBytes;
         if (!specPath.empty() && expectedKnown > 0) {
-            std::wstring specW = Utf8ToWide(specPath);
             uint64_t specSize = 0;
+            bool moved = false;
+#ifdef _WIN32
+            std::wstring specW = Utf8ToWide(specPath);
             if (GetDiskFileSizeW(specW, specSize) && specSize == expectedKnown) {
                 std::wstring targetW = Utf8ToWide(ctx->task->GetTargetPath());
                 CreateParentDirectoriesW(targetW);
-                if (MoveFileExW(specW.c_str(), targetW.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED)) {
-                    ctx->task->SetSpeculativeTempPath("");
-                    ctx->task->SetStorageMode("Instant Pre-Fetch");
-                    ctx->task->SetResumeCapable(1);
-                    ctx->isCompleted = true;
-                    ctx->task->UpdateProgress(specSize, specSize, 0, 0);
-                    ctx->task->SetState(DownloadState::Completed);
-                    if (Database::Instance().IsOpen()) Database::Instance().SaveTask(ctx->task);
-                    EventBus::Instance().Publish(TaskStateChangedEvent{id, DownloadState::Connecting, DownloadState::Completed});
-                    DOPE_LOG_INFO("DirectDownloader", "Instant pre-fetch handoff completed for [" + id + "] (" + std::to_string(specSize) + " bytes)");
-                    return;
+                moved = MoveFileExW(specW.c_str(), targetW.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED) != 0;
+            }
+#else
+            std::error_code ec;
+            if (std::filesystem::exists(specPath, ec)) {
+                specSize = std::filesystem::file_size(specPath, ec);
+                if (!ec && specSize == expectedKnown) {
+                    std::filesystem::path targetP(ctx->task->GetTargetPath());
+                    if (targetP.has_parent_path()) std::filesystem::create_directories(targetP.parent_path(), ec);
+                    std::filesystem::rename(specPath, targetP, ec);
+                    if (ec) {
+                        ec.clear();
+                        std::filesystem::copy_file(specPath, targetP, std::filesystem::copy_options::overwrite_existing, ec);
+                        if (!ec) std::filesystem::remove(specPath, ec);
+                    }
+                    moved = !ec;
                 }
+            }
+#endif
+            if (moved) {
+                ctx->task->SetSpeculativeTempPath("");
+                ctx->task->SetStorageMode("Instant Pre-Fetch");
+                ctx->task->SetResumeCapable(1);
+                ctx->isCompleted = true;
+                ctx->task->UpdateProgress(specSize, specSize, 0, 0);
+                ctx->task->SetState(DownloadState::Completed);
+                if (Database::Instance().IsOpen()) Database::Instance().SaveTask(ctx->task);
+                EventBus::Instance().Publish(TaskStateChangedEvent{id, DownloadState::Connecting, DownloadState::Completed});
+                DOPE_LOG_INFO("DirectDownloader", "Instant pre-fetch handoff completed for [" + id + "] (" + std::to_string(specSize) + " bytes)");
+                return;
             }
         }
     }
 
     ctx->curlShare = std::make_shared<SharedCurlContext>();
+#ifdef _WIN32
     bool hasPartial = std::filesystem::exists(Utf8ToWide(ctx->partFilePath)) ||
                       std::filesystem::exists(Utf8ToWide(ctx->segmentDirPath));
+#else
+    std::error_code partialEc;
+    bool hasPartial = std::filesystem::exists(ctx->partFilePath, partialEc) ||
+                      std::filesystem::exists(ctx->segmentDirPath, partialEc);
+#endif
     auto cachedProbe = ctx->task->TakeCachedProbe();
     if (!hasPartial && cachedProbe.valid && (cachedProbe.httpCode == 200 || cachedProbe.httpCode == 206)) {
         ctx->probe.httpCode = cachedProbe.httpCode;
@@ -1967,25 +1993,45 @@ void DirectDownloader::RunTaskCoordinator(std::shared_ptr<TaskContext> ctx) {
         std::string specPath = ctx->task->GetSpeculativeTempPath();
         if (!specPath.empty()) {
             ctx->task->SetSpeculativeTempPath("");
-            std::wstring specW = Utf8ToWide(specPath);
             uint64_t specSize = 0;
+            bool moved = false;
+#ifdef _WIN32
+            std::wstring specW = Utf8ToWide(specPath);
             if (GetDiskFileSizeW(specW, specSize) && specSize > 0 &&
                 ctx->probe.totalBytes > 0 && specSize == ctx->probe.totalBytes) {
                 std::wstring targetW = Utf8ToWide(ctx->task->GetTargetPath());
                 CreateParentDirectoriesW(targetW);
-                if (MoveFileExW(specW.c_str(), targetW.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED)) {
-                    ctx->task->SetStorageMode("Instant Pre-Fetch");
-                    ctx->isCompleted = true;
-                    ctx->task->UpdateProgress(specSize, specSize, 0, 0);
-                    ctx->task->SetState(DownloadState::Completed);
-                    if (Database::Instance().IsOpen()) Database::Instance().SaveTask(ctx->task);
-                    EventBus::Instance().Publish(TaskStateChangedEvent{id, DownloadState::Connecting, DownloadState::Completed});
-                    DOPE_LOG_INFO("DirectDownloader", "Adopted completed speculative pre-download for [" + id + "] (" + std::to_string(specSize) + " bytes)");
-                    return;
+                moved = MoveFileExW(specW.c_str(), targetW.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED) != 0;
+            }
+            if (!moved) DeleteFileW(specW.c_str());
+#else
+            std::error_code ec;
+            if (std::filesystem::exists(specPath, ec)) {
+                specSize = std::filesystem::file_size(specPath, ec);
+                if (!ec && specSize > 0 && ctx->probe.totalBytes > 0 && specSize == ctx->probe.totalBytes) {
+                    std::filesystem::path targetP(ctx->task->GetTargetPath());
+                    if (targetP.has_parent_path()) std::filesystem::create_directories(targetP.parent_path(), ec);
+                    std::filesystem::rename(specPath, targetP, ec);
+                    if (ec) {
+                        ec.clear();
+                        std::filesystem::copy_file(specPath, targetP, std::filesystem::copy_options::overwrite_existing, ec);
+                        if (!ec) std::filesystem::remove(specPath, ec);
+                    }
+                    moved = !ec;
                 }
             }
-            // Partial or mismatched staging file: remove cleanly and proceed with full multi-socket download
-            DeleteFileW(specW.c_str());
+            if (!moved) std::filesystem::remove(specPath, ec);
+#endif
+            if (moved) {
+                ctx->task->SetStorageMode("Instant Pre-Fetch");
+                ctx->isCompleted = true;
+                ctx->task->UpdateProgress(specSize, specSize, 0, 0);
+                ctx->task->SetState(DownloadState::Completed);
+                if (Database::Instance().IsOpen()) Database::Instance().SaveTask(ctx->task);
+                EventBus::Instance().Publish(TaskStateChangedEvent{id, DownloadState::Connecting, DownloadState::Completed});
+                DOPE_LOG_INFO("DirectDownloader", "Adopted completed speculative pre-download for [" + id + "] (" + std::to_string(specSize) + " bytes)");
+                return;
+            }
         }
     }
 

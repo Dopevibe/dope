@@ -13,37 +13,51 @@ jobs:
   windows-build-and-test:
     name: Windows (MinGW / Qt 6)
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Verify extension JavaScript syntax
+        shell: pwsh
         run: |
           node --check extension/background.js
           node --check extension/content/overlay.js
           node --check extension/content/youtube_detector.js
           node --check extension/popup/popup.js
 
-      - name: Install Qt 6.7.3 (MinGW)
-        uses: jurplel/install-qt-action@v4
+      - name: Setup MSYS2 UCRT64 with Qt 6, libcurl and libtorrent
+        uses: msys2/setup-msys2@v2
         with:
-          version: '6.7.3'
-          host: 'windows'
-          target: 'desktop'
-          arch: 'win64_mingw'
-          modules: 'qtsvg'
-          install-deps: 'false'
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-svg
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-libtorrent-rasterbar
+            mingw-w64-ucrt-x86_64-python
 
       - name: Configure and build
-        shell: pwsh
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/ucrt64
           cmake --build build --target dope dope-msg-host dope_tests -j 4
 
       - name: Run unit test suite
-        shell: pwsh
         run: |
-          ctest --test-dir build --output-on-failure
+          python tests/http_test_server.py &
+          SERVER_PID=$!
+          sleep 1
+          QT_QPA_PLATFORM=offscreen ./build/tests/dope_tests.exe
+          TEST_EXIT=$?
+          kill $SERVER_PID || true
+          exit $TEST_EXIT
 
   linux-build-and-test:
     name: Linux (Ubuntu / Qt 6)
