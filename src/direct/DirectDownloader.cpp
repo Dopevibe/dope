@@ -1980,8 +1980,13 @@ void DirectDownloader::RunTaskCoordinator(std::shared_ptr<TaskContext> ctx) {
         DOPE_LOG_WARN("DirectDownloader", "Server ETag changed for [" + id + "], restarting clean download.");
         preloadedSegs.clear();
         std::error_code ec;
+#ifdef _WIN32
         std::filesystem::remove(Utf8ToWide(ctx->partFilePath), ec);
         std::filesystem::remove_all(Utf8ToWide(ctx->segmentDirPath), ec);
+#else
+        std::filesystem::remove(ctx->partFilePath, ec);
+        std::filesystem::remove_all(ctx->segmentDirPath, ec);
+#endif
         if (Database::Instance().IsOpen()) Database::Instance().ClearSegments(id);
     }
 
