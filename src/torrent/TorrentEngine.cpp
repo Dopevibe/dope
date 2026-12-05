@@ -227,7 +227,7 @@ bool TorrentEngine::AddTorrentFile(const TaskId& taskId, const std::string& torr
             }
 
             if (sequential) {
-                handle.set_sequential_download(true);
+                handle.set_flags(lt::torrent_flags::sequential_download);
             }
 
             std::stringstream ss;
@@ -356,7 +356,7 @@ bool TorrentEngine::AddMagnetUri(const TaskId& taskId, const std::string& magnet
             }
 
             if (sequential) {
-                handle.set_sequential_download(true);
+                handle.set_flags(lt::torrent_flags::sequential_download);
             }
 
             std::stringstream ss;
@@ -479,7 +479,11 @@ bool TorrentEngine::SetSequentialDownload(const TaskId& taskId, bool sequential)
     if (it == tasksById_.end() || !it->second.handle.is_valid()) return false;
 
     it->second.sequential = sequential;
-    it->second.handle.set_sequential_download(sequential);
+    if (sequential) {
+        it->second.handle.set_flags(lt::torrent_flags::sequential_download);
+    } else {
+        it->second.handle.unset_flags(lt::torrent_flags::sequential_download);
+    }
     return true;
 }
 

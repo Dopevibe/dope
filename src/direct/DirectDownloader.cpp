@@ -24,6 +24,11 @@
 #ifndef FSCTL_SET_SPARSE
 #define FSCTL_SET_SPARSE CTL_CODE(FILE_DEVICE_FILE_SYSTEM, 49, METHOD_BUFFERED, FILE_SPECIAL_ACCESS)
 #endif
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 namespace dope {
@@ -421,6 +426,8 @@ struct WorkerWriteState {
     std::string diskErr;
 #ifdef _WIN32
     HANDLE handle{INVALID_HANDLE_VALUE};
+#else
+    int fd{-1};
 #endif
 
     // Flushes buffered bytes to disk and ONLY THEN advances seg.currentByte + totalDownloadedBytes.
@@ -430,6 +437,10 @@ struct WorkerWriteState {
 #ifdef _WIN32
             if (forceDiskSync && handle != INVALID_HANDLE_VALUE) {
                 FlushFileBuffers(handle);
+            }
+#else
+            if (forceDiskSync && fd >= 0) {
+                ::fsync(fd);
             }
 #endif
             return true;
@@ -457,16 +468,38 @@ struct WorkerWriteState {
         }
 
         if (bytesToWrite > 0) {
-#ifdef _WIN32
             uint64_t fileOffset = ctx->useSegmentedParts
                 ? (bufferStartOffset - segStartByte)
                 : bufferStartOffset;
+#ifdef _WIN32
             if (!WriteAllToHandle(handle, fileOffset, buffer.data(), bytesToWrite, diskErr)) {
                 diskWriteFailed = true;
                 return false;
             }
             if (forceDiskSync) {
                 FlushFileBuffers(handle);
+            }
+#else
+            if (fd < 0) {
+                diskErr = "Invalid POSIX file descriptor";
+                diskWriteFailed = true;
+                return false;
+            }
+            size_t totalWritten = 0;
+            while (totalWritten < bytesToWrite) {
+                ssize_t w = ::pwrite(fd, buffer.data() + totalWritten,
+                                     bytesToWrite - totalWritten,
+                                     static_cast<off_t>(fileOffset + totalWritten));
+                if (w < 0) {
+                    if (errno == EINTR) continue;
+                    diskErr = "pwrite failed (errno " + std::to_string(errno) + ")";
+                    diskWriteFailed = true;
+                    return false;
+                }
+                totalWritten += static_cast<size_t>(w);
+            }
+            if (forceDiskSync) {
+                ::fsync(fd);
             }
 #endif
             uint64_t newCommitted = bufferStartOffset + bytesToWrite;
@@ -966,6 +999,36 @@ bool DirectDownloader::PrepareStorage(std::shared_ptr<TaskContext> ctx) {
     CloseHandle(h);
     return true;
 #else
+    std::error_code ec;
+    std::filesystem::path targetP(ctx->task->GetTargetPath());
+    if (targetP.has_parent_path()) {
+        std::filesystem::create_directories(targetP.parent_path(), ec);
+        if (ec && !std::filesystem::exists(targetP.parent_path())) {
+            DOPE_LOG_ERROR("DirectDownloader", "Failed to create target directory for: " + ctx->task->GetTargetPath());
+            return false;
+        }
+    }
+    if (ctx->useSegmentedParts) {
+        std::filesystem::create_directories(ctx->segmentDirPath, ec);
+        if (!std::filesystem::exists(ctx->segmentDirPath, ec)) {
+            DOPE_LOG_ERROR("DirectDownloader", "Failed to create segment directory: " + ctx->segmentDirPath);
+            return false;
+        }
+        int sfd = ::open(ctx->partFilePath.c_str(), O_CREAT | O_WRONLY, 0644);
+        if (sfd >= 0) ::close(sfd);
+        return true;
+    }
+    int fd = ::open(ctx->partFilePath.c_str(), O_CREAT | O_RDWR, 0644);
+    if (fd < 0) {
+        DOPE_LOG_ERROR("DirectDownloader", "open() failed on " + ctx->partFilePath + " (errno " + std::to_string(errno) + ")");
+        return false;
+    }
+    if (ctx->useSparseFile && ctx->probe.totalBytes > 0) {
+        if (::ftruncate(fd, static_cast<off_t>(ctx->probe.totalBytes)) != 0) {
+            DOPE_LOG_WARN("DirectDownloader", "ftruncate warning (errno " + std::to_string(errno) + ")");
+        }
+    }
+    ::close(fd);
     return true;
 #endif
 }
@@ -1306,6 +1369,108 @@ bool DirectDownloader::FinalizeFile(std::shared_ptr<TaskContext> ctx) {
                                       std::to_string(sortedSegs.size()) + " contiguous segments (0 gaps, 0 overlaps).");
     return true;
 #else
+    std::vector<Segment> sortedSegs;
+    {
+        std::lock_guard<std::mutex> lock(ctx->segmentsMtx);
+        sortedSegs = ctx->segments;
+    }
+    std::sort(sortedSegs.begin(), sortedSegs.end(),
+              [](const Segment& a, const Segment& b) { return a.startByte < b.startByte; });
+
+    if (ctx->probe.supportsRange && ctx->probe.totalBytes > 0) {
+        if (sortedSegs.empty() || sortedSegs.front().startByte != 0) {
+            DOPE_LOG_ERROR("DirectDownloader", "Integrity check failed: missing start segment.");
+            return false;
+        }
+        uint64_t expectedStart = 0;
+        for (const auto& s : sortedSegs) {
+            if (!s.isCompleted || s.startByte != expectedStart || s.endByte < s.startByte || s.currentByte <= s.endByte) {
+                DOPE_LOG_ERROR("DirectDownloader", "Integrity check failed on segment #" + std::to_string(s.index));
+                return false;
+            }
+            expectedStart = s.endByte + 1;
+        }
+        if (expectedStart != ctx->probe.totalBytes) {
+            DOPE_LOG_ERROR("DirectDownloader", "Integrity check failed: byte total mismatch.");
+            return false;
+        }
+    }
+
+    auto segPathPosix = [&](uint32_t idx) -> std::string {
+        return ctx->segmentDirPath + "/seg_" + std::to_string(idx) + ".part";
+    };
+
+    std::error_code ec;
+    if (ctx->useSegmentedParts) {
+        if (sortedSegs.empty()) return false;
+        std::string baseSeg = segPathPosix(sortedSegs[0].index);
+        for (const auto& s : sortedSegs) {
+            std::string sp = segPathPosix(s.index);
+            if (!std::filesystem::exists(sp, ec) || std::filesystem::file_size(sp, ec) < s.Length()) {
+                DOPE_LOG_ERROR("DirectDownloader", "Segment file incomplete during merge: " + sp);
+                return false;
+            }
+        }
+        int outFd = ::open(baseSeg.c_str(), O_RDWR);
+        if (outFd < 0) return false;
+        if (::ftruncate(outFd, static_cast<off_t>(sortedSegs[0].Length())) != 0) {
+            ::close(outFd);
+            return false;
+        }
+        ::lseek(outFd, static_cast<off_t>(sortedSegs[0].Length()), SEEK_SET);
+        std::vector<uint8_t> buf(4 * 1024 * 1024);
+        for (size_t i = 1; i < sortedSegs.size(); ++i) {
+            std::string sp = segPathPosix(sortedSegs[i].index);
+            uint64_t need = sortedSegs[i].Length();
+            int inFd = ::open(sp.c_str(), O_RDONLY);
+            if (inFd < 0) { ::close(outFd); return false; }
+            uint64_t copied = 0;
+            while (copied < need) {
+                size_t chunk = static_cast<size_t>(std::min<uint64_t>(buf.size(), need - copied));
+                ssize_t r = ::read(inFd, buf.data(), chunk);
+                if (r <= 0) { ::close(inFd); ::close(outFd); return false; }
+                ssize_t off = 0;
+                while (off < r) {
+                    ssize_t w = ::write(outFd, buf.data() + off, static_cast<size_t>(r - off));
+                    if (w < 0) { ::close(inFd); ::close(outFd); return false; }
+                    off += w;
+                }
+                copied += static_cast<uint64_t>(r);
+            }
+            ::close(inFd);
+            std::filesystem::remove(sp, ec);
+        }
+        ::fsync(outFd);
+        ::close(outFd);
+        if (ctx->probe.totalBytes > 0 && std::filesystem::file_size(baseSeg, ec) != ctx->probe.totalBytes) {
+            return false;
+        }
+        std::filesystem::rename(baseSeg, ctx->task->GetTargetPath(), ec);
+        if (ec) {
+            ec.clear();
+            std::filesystem::copy_file(baseSeg, ctx->task->GetTargetPath(), std::filesystem::copy_options::overwrite_existing, ec);
+            if (ec) return false;
+            std::filesystem::remove(baseSeg, ec);
+        }
+        std::filesystem::remove(ctx->partFilePath, ec);
+        std::filesystem::remove_all(ctx->segmentDirPath, ec);
+        return true;
+    }
+
+    if (ctx->probe.totalBytes > 0) {
+        if (!std::filesystem::exists(ctx->partFilePath, ec) ||
+            std::filesystem::file_size(ctx->partFilePath, ec) != ctx->probe.totalBytes) {
+            DOPE_LOG_ERROR("DirectDownloader", "Part file integrity size mismatch on POSIX finalize.");
+            return false;
+        }
+    }
+    std::filesystem::rename(ctx->partFilePath, ctx->task->GetTargetPath(), ec);
+    if (ec) {
+        ec.clear();
+        std::filesystem::copy_file(ctx->partFilePath, ctx->task->GetTargetPath(), std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) return false;
+        std::filesystem::remove(ctx->partFilePath, ec);
+    }
     return true;
 #endif
 }
@@ -1587,6 +1752,16 @@ void DirectDownloader::WorkerLoop(std::shared_ptr<TaskContext> ctx, uint32_t ini
             ctx->task->SetErrorMessage("Failed to open segment file (Win32 " + std::to_string(GetLastError()) + ")");
             break;
         }
+#else
+        std::string openPath = ctx->useSegmentedParts
+            ? (ctx->segmentDirPath + "/seg_" + std::to_string(segIdx) + ".part")
+            : ctx->partFilePath;
+        ws.fd = ::open(openPath.c_str(), O_CREAT | O_RDWR, 0644);
+        if (ws.fd < 0) {
+            ctx->diskError = true;
+            ctx->task->SetErrorMessage("Failed to open segment file (errno " + std::to_string(errno) + ")");
+            break;
+        }
 #endif
 
         constexpr uint32_t kMaxConsecutiveRetries = 30;
@@ -1777,6 +1952,20 @@ void DirectDownloader::WorkerLoop(std::shared_ptr<TaskContext> ctx, uint32_t ini
             FlushFileBuffers(ws.handle);
             CloseHandle(ws.handle);
             ws.handle = INVALID_HANDLE_VALUE;
+        }
+#else
+        if (ws.fd >= 0) {
+            if (ctx->useSegmentedParts) {
+                std::lock_guard<std::mutex> lock(ctx->segmentsMtx);
+                if (segIdx < ctx->segments.size() && ctx->segments[segIdx].isCompleted) {
+                    if (::ftruncate(ws.fd, static_cast<off_t>(ctx->segments[segIdx].Length())) != 0) {
+                        DOPE_LOG_WARN("DirectDownloader", "POSIX segment ftruncate warning");
+                    }
+                }
+            }
+            ::fsync(ws.fd);
+            ::close(ws.fd);
+            ws.fd = -1;
         }
 #endif
 
@@ -2092,6 +2281,21 @@ void DirectDownloader::RunTaskCoordinator(std::shared_ptr<TaskContext> ctx) {
                     DOPE_LOG_WARN("DirectDownloader", "Rewinding seg #" + std::to_string(s.index) +
                                                       " from " + std::to_string(s.currentByte) +
                                                       " to disk-verified offset " + std::to_string(maxVerifiedOffset));
+                    s.currentByte = maxVerifiedOffset;
+                    s.isCompleted = false;
+                }
+                if (s.isCompleted && diskSize < s.Length()) {
+                    s.currentByte = maxVerifiedOffset;
+                    s.isCompleted = false;
+                }
+            }
+#else
+            if (ctx->useSegmentedParts) {
+                std::error_code sec;
+                std::string segP = ctx->segmentDirPath + "/seg_" + std::to_string(s.index) + ".part";
+                uint64_t diskSize = std::filesystem::exists(segP, sec) ? std::filesystem::file_size(segP, sec) : 0;
+                uint64_t maxVerifiedOffset = s.startByte + diskSize;
+                if (s.currentByte > maxVerifiedOffset) {
                     s.currentByte = maxVerifiedOffset;
                     s.isCompleted = false;
                 }
