@@ -8,6 +8,8 @@
 
 <p align="center">Download files, capture videos from your browser, and manage torrents in one desktop app.</p>
 
+<p align="center"><a href="https://dope-download-manager.vercel.app"><b>dope-download-manager.vercel.app</b></a>: the official website, with downloads, step-by-step tutorials, news, and issue reporting.</p>
+
 <p align="center">
   <a href="https://github.com/Dopevibe/dope/releases/latest"><img src="https://img.shields.io/badge/Download%20for-Windows%20(64--bit)-10B981?style=flat-square&logo=windows&logoColor=white" alt="Download for Windows (64-bit)" height="34"></a>
   <a href="#building-from-source"><img src="https://img.shields.io/badge/Build%20for-Linux-18201E?style=flat-square&logo=linux&logoColor=white" alt="Build for Linux" height="34"></a>
