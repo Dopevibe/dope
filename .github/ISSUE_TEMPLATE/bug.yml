@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a broken download, UI issue, or browser extension bug in DOPE
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: DOPE Version
+      description: Check Help → About DOPE Download Manager
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - Direct HTTP Downloader
+        - Browser Extension / Video Capture
+        - BitTorrent / Magnet
+        - Installer / Updater
+        - User Interface
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly and include steps to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Screenshots
+      description: Open Help → Open Logs Folder inside DOPE and paste relevant lines (remove any private URLs/tokens).

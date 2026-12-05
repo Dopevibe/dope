@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DOPE Download Manager
+Comment=Fast, open-source download manager for web files, browser video, and BitTorrent
+Exec=dope %u
+Icon=dope
+Terminal=false
+Categories=Network;FileTransfer;P2P;
+MimeType=x-scheme-handler/magnet;application/x-bittorrent;
+StartupNotify=true

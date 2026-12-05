@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DOPE Download Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="dope-popup-container">
+    <div class="dope-popup-header">
+      <div class="dope-brand">
+        <img src="../icons/icon32.png" alt="DOPE Logo" class="dope-logo">
+        <div class="dope-title-block">
+          <span class="dope-name">DOPE</span>
+          <span id="versionLabel" class="dope-version">Download Manager</span>
+        </div>
+      </div>
+      <div id="statusBadge" class="dope-status-badge disconnected">
+        <span class="status-dot"></span>
+        <span id="statusText">Checking...</span>
+      </div>
+    </div>
+
+    <div class="dope-popup-section">
+      <div class="setting-item">
+        <div class="setting-text">
+          <span class="setting-title">Floating Download Button</span>
+          <span class="setting-desc">Show download bar on active video players</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleFloatingBtn" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-text">
+          <span class="setting-title">Intercept Browser Downloads</span>
+          <span class="setting-desc">Route file downloads through DOPE</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleAutoIntercept" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-text">
+          <span class="setting-title">Exclude Current Site</span>
+          <span id="currentDomain" class="setting-desc">example.com</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggleExcludeSite">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="dope-popup-section">
+      <div class="section-header">
+        <span>Detected Media</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="mediaCount" class="count-pill">0</span>
+          <button id="clearMediaBtn" class="mini-btn" title="Clear detected media list">Clear</button>
+          <button id="toggleMediaBtn" class="mini-btn" title="Collapse or expand list">Hide</button>
+        </div>
+      </div>
+      <div id="mediaList" class="media-list">
+        <div class="empty-state">No active streams detected</div>
+      </div>
+    </div>
+
+    <div class="dope-popup-footer" style="display:flex;gap:8px;">
+      <button id="openAppBtn" class="btn" style="background:#0d8262;border-color:#10b981;color:#fff;">Open DOPE</button>
+      <button id="reconnectBtn" class="btn">Reconnect</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+# Build & Release Artifacts
+build/
+dist/
+out/
+cmake-build-*/
+test_downloads/
+third_party/
+
+# Binaries, Libraries & Objects
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.obj
+*.o
+*.pdb
+*.ilk
+
+# Local Databases, Logs & Temp
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.log
+*.tmp
+*.part
+*.ytdl
+*.dope.part
+pending_downloads.json
+
+# Generated Native Messaging Local Manifests (written dynamically at install)
+extension/com.dope.download_manager.json
+extension/com.dope.download_manager.firefox.json
+
+# Internal Scratch / Development Scripts & Reports
+STAGE_*_REPORT.md
+inspect_*.py
+test_probe.py
+check_packages.py
+dope_engine.py
+fetch_boost.py
+capture_screenshot.ps1
+take_screenshots.ps1
+deploy.ps1
+launch_dope.ps1
+run_process_recovery_test.ps1
+screenshots/
+tools/idm_ext/
+tools/rea
+include/
+src/aimbot.cpp
+src/config.cpp
+src/crosvm_memory.cpp
+src/esp.cpp
+src/menu.cpp
+src/overlay.cpp
+src/rcs.cpp
+src/unity_il2cpp.cpp
+
+# IDE & OS
+.vscode/
+.idea/
+.vs/
+*.user
+.DS_Store
+Thumbs.db

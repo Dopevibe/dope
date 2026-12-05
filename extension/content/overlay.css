@@ -1,0 +1,444 @@
+/**
+ * DOPE Floating Video Overlay & Queue Notification Styles
+ * Handcrafted Frosted Obsidian & Emerald Studio UI
+ */
+
+.dope-video-overlay-container {
+  position: absolute;
+  z-index: 2147483647 !important;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  pointer-events: auto;
+  user-select: none;
+  transition: opacity 0.18s ease;
+}
+
+/* Mister-style Split-Pill Layout in DOPE's Frosted Obsidian & Emerald Glass Theme */
+.dope-video-overlay-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  background: linear-gradient(135deg, rgba(13, 19, 25, 0.94) 0%, rgba(15, 31, 32, 0.96) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.56),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  border-radius: 10px;
+  padding: 0;
+  cursor: pointer;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.16s ease,
+              box-shadow 0.16s ease,
+              background 0.16s ease;
+  outline: none;
+}
+
+.dope-video-overlay-btn:hover {
+  background: linear-gradient(135deg, rgba(16, 28, 34, 0.98) 0%, rgba(13, 62, 50, 0.96) 100%);
+  border-color: #34d399;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.65),
+    0 0 0 2px rgba(16, 185, 129, 0.22);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+.dope-video-overlay-btn:active {
+  transform: translateY(0);
+}
+
+.dope-video-overlay-btn.dragging {
+  cursor: grabbing;
+  border-color: #34d399;
+  background: linear-gradient(135deg, rgba(13, 100, 74, 0.96) 0%, rgba(12, 74, 62, 0.96) 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.78);
+  transform: scale(1.03);
+}
+
+.dope-btn-main-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+}
+
+.dope-btn-divider {
+  width: 1px;
+  align-self: stretch;
+  background: rgba(52, 211, 153, 0.28);
+  flex-shrink: 0;
+}
+
+.dope-btn-chevron-part {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 0 9px 9px 0;
+  transition: background 0.14s ease;
+}
+
+.dope-video-overlay-btn:hover .dope-btn-chevron-part {
+  background: rgba(52, 211, 153, 0.12);
+}
+
+.dope-pill-emblem {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.dope-pill-logo-img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+}
+
+.dope-btn-label {
+  color: #f8fafc;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dope-chevron {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  color: #6ee7b7;
+  transition: transform 0.18s ease, color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.dope-chevron.open {
+  transform: rotate(180deg);
+  color: #ffffff;
+}
+
+/* Subtle hover-only dismiss chip so the split-pill stays razor clean */
+.dope-dismiss-btn {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: rgba(15, 23, 32, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.dope-video-overlay-container:hover .dope-dismiss-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dope-dismiss-btn:hover {
+  background: rgba(225, 29, 72, 0.92);
+  border-color: rgba(251, 113, 133, 0.8);
+  color: #ffffff;
+}
+
+/* Stream Quality Dropdown Menu */
+.dope-quality-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 312px;
+  background: rgba(14, 18, 24, 0.97);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  border-radius: 12px;
+  padding: 8px;
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 2147483647;
+  max-height: 360px;
+  overflow-y: auto;
+  animation: dopeFadeIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dope-quality-dropdown::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dope-quality-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+.dope-quality-dropdown.visible {
+  display: flex;
+}
+
+.dope-dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 9px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 4px;
+}
+
+.dope-dropdown-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dope-dropdown-count {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  border-radius: 999px;
+  padding: 2px 7px;
+  flex-shrink: 0;
+}
+
+.dope-quality-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  border: 1px solid transparent;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.dope-quality-item:hover {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.dope-quality-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.dope-quality-label {
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dope-quality-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  flex-shrink: 0;
+}
+
+.dope-quality-size {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  font-family: ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dope-quality-item:hover .dope-quality-size {
+  color: #d1fae5;
+}
+
+.dope-dropdown-empty {
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.dope-scan-now-btn {
+  padding: 6px 12px;
+  background: #059669;
+  border: 1px solid #34d399;
+  border-radius: 7px;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 700;
+  align-self: flex-start;
+  transition: background 0.14s ease;
+}
+
+.dope-scan-now-btn:hover {
+  background: #047857;
+}
+
+.dope-dropdown-action {
+  margin-top: 5px;
+  padding: 8px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6ee7b7;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.dope-dropdown-action:hover {
+  background: rgba(16, 185, 129, 0.18);
+  color: #ffffff;
+}
+
+/* Studio Queue Notification Toast Card */
+.dope-download-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 2147483647;
+  width: min(360px, calc(100vw - 32px));
+  background: rgba(13, 18, 24, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #f8fafc;
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  border-radius: 12px;
+  overflow: hidden;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dope-download-toast.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.dope-toast-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-left: 3.5px solid #10b981;
+}
+
+.dope-toast-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dope-toast-icon img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.dope-toast-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.dope-toast-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #34d399;
+  margin-bottom: 2px;
+}
+
+.dope-toast-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dope-toast-bar {
+  height: 2.5px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.dope-toast-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #059669, #34d399);
+  transform-origin: left;
+}
+
+.dope-download-toast.show .dope-toast-bar-fill {
+  animation: dopeToastShrink 3.2s linear forwards;
+}
+
+@keyframes dopeToastShrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes dopeFadeIn {
+  from { opacity: 0; transform: translateY(-5px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

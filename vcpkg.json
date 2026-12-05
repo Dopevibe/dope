@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "dope",
+  "version-string": "1.0.0-alpha",
+  "description": "DOPE - Dynamic Optimization & Peer Engine (Unified IDM + qBittorrent Downloader)",
+  "homepage": "https://github.com/dope-dl/dope",
+  "license": "GPL-3.0-or-later",
+  "dependencies": [
+    {
+      "name": "libtorrent",
+      "version>=": "2.0.10"
+    },
+    {
+      "name": "curl",
+      "default-features": false,
+      "features": ["ssl", "http2"],
+      "version>=": "8.7.0"
+    },
+    {
+      "name": "openssl",
+      "version>=": "3.0.0"
+    },
+    {
+      "name": "sqlite3",
+      "version>=": "3.45.0"
+    },
+    {
+      "name": "nlohmann-json",
+      "version>=": "3.11.3"
+    }
+  ]
+}

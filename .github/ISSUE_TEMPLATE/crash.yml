@@ -1,0 +1,24 @@
+name: Crash Report
+description: Report an unexpected exit or freeze in DOPE
+title: "[Crash]: "
+labels: ["bug", "crash"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: DOPE Version & OS
+      placeholder: "v1.0.0 on Windows 11 x64"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps Before Crash
+      description: What were you doing right before DOPE closed or froze?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log Output (Help → Open Logs Folder)
+      description: Paste the last lines of the log file here.

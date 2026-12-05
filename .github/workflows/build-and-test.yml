@@ -1,0 +1,74 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build-and-test:
+    name: Windows (MinGW / Qt 6)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify extension JavaScript syntax
+        run: |
+          node --check extension/background.js
+          node --check extension/content/overlay.js
+          node --check extension/content/youtube_detector.js
+          node --check extension/popup/popup.js
+
+      - name: Install Qt 6.7.3 (MinGW)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.3'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_mingw'
+          modules: 'qtsvg'
+          install-deps: 'false'
+
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target dope dope-msg-host dope_tests -j 4
+
+      - name: Run unit test suite
+        shell: pwsh
+        run: |
+          ctest --test-dir build --output-on-failure
+
+  linux-build-and-test:
+    name: Linux (Ubuntu / Qt 6)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config \
+            qt6-base-dev qt6-svg-dev libcurl4-openssl-dev libboost-dev libtorrent-rasterbar-dev libsqlite3-dev
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target dope dope-msg-host dope_tests -j 4
+
+      - name: Run unit test suite
+        run: |
+          python3 tests/http_test_server.py &
+          SERVER_PID=$!
+          sleep 1
+          QT_QPA_PLATFORM=offscreen ./build/tests/dope_tests
+          TEST_EXIT=$?
+          kill $SERVER_PID || true
+          exit $TEST_EXIT
