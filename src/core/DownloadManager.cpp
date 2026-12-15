@@ -103,6 +103,7 @@ bool DownloadManager::Initialize(const std::string& databasePath) {
         loadStr("downloads.cat_dir.Games");
         loadStr("downloads.cat_dir.General");
         loadStr("ui.theme");
+        loadStr("ui.language");
         loadInt("network.max_active_tasks", 5);
         loadInt("network.max_connections_per_task", 16);
         loadInt("network.global_download_limit", 0);

@@ -4,6 +4,7 @@
 #include "core/DownloadManager.hpp"
 #include "db/Database.hpp"
 #include "ui/IconProvider.hpp"
+#include "ui/Translations.hpp"
 #include "ui/Win32Chrome.hpp"
 
 #include <QVBoxLayout>
@@ -23,7 +24,7 @@ namespace dope::ui {
 
 SettingsDialog::SettingsDialog(QWidget* parent)
     : QDialog(parent) {
-    setWindowTitle(QStringLiteral("DOPE Preferences \u2014 ") + QStringLiteral(DOPE_VERSION_TAG));
+    setWindowTitle(tr("DOPE Preferences — %1").arg(QStringLiteral(DOPE_VERSION_TAG)));
     setWindowFlags((windowFlags() & ~Qt::WindowContextHelpButtonHint) | Qt::WindowMinimizeButtonHint);
     setMinimumSize(640, 480);
     resize(680, 520);
@@ -39,41 +40,41 @@ SettingsDialog::SettingsDialog(QWidget* parent)
 
     auto* genPage = new QWidget(this);
     SetupGeneralTab(genPage);
-    tabs_->addTab(genPage, QStringLiteral("General"));
+    tabs_->addTab(genPage, tr("General"));
 
     auto* dlPage = new QWidget(this);
     SetupDownloadsTab(dlPage);
-    tabs_->addTab(dlPage, QStringLiteral("Storage"));
+    tabs_->addTab(dlPage, tr("Storage"));
 
     auto* connPage = new QWidget(this);
     SetupConnectionsTab(connPage);
-    tabs_->addTab(connPage, QStringLiteral("Speed & Sockets"));
+    tabs_->addTab(connPage, tr("Speed & Sockets"));
 
     auto* catPage = new QWidget(this);
     SetupCategoriesTab(catPage);
-    tabs_->addTab(catPage, QStringLiteral("Categories"));
+    tabs_->addTab(catPage, tr("Categories"));
 
     auto* btPage = new QWidget(this);
     SetupBitTorrentTab(btPage);
-    tabs_->addTab(btPage, QStringLiteral("BitTorrent"));
+    tabs_->addTab(btPage, tr("BitTorrent"));
 
     auto* browserPage = new QWidget(this);
     SetupBrowserTab(browserPage);
-    tabs_->addTab(browserPage, QStringLiteral("Browsers"));
+    tabs_->addTab(browserPage, tr("Browsers"));
 
     auto* aboutPage = new QWidget(this);
     SetupAboutTab(aboutPage);
-    tabs_->addTab(aboutPage, QStringLiteral("About"));
+    tabs_->addTab(aboutPage, tr("About"));
 
     mainLayout->addWidget(tabs_, 1);
 
     auto* btnLayout = new QHBoxLayout();
     btnLayout->addStretch();
 
-    auto* cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto* cancelBtn = new QPushButton(tr("Cancel"), this);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
 
-    auto* saveBtn = new QPushButton(QStringLiteral("Save & Apply"), this);
+    auto* saveBtn = new QPushButton(tr("Save & Apply"), this);
     saveBtn->setObjectName("primaryButton");
     saveBtn->setDefault(true);
     connect(saveBtn, &QPushButton::clicked, this, [this]() {
@@ -94,21 +95,31 @@ void SettingsDialog::SetupGeneralTab(QWidget* page) {
     layout->setSpacing(10);
 
     auto* themeRow = new QHBoxLayout();
-    themeRow->addWidget(new QLabel(QStringLiteral("Interface Theme:"), page));
+    themeRow->addWidget(new QLabel(tr("Interface Theme:"), page));
     themeCombo_ = new QComboBox(page);
-    themeCombo_->addItem(QStringLiteral("Obsidian Studio (Dark)"), QStringLiteral("obsidian"));
-    themeCombo_->addItem(QStringLiteral("Warm Paper (Light)"), QStringLiteral("paper"));
+    themeCombo_->addItem(tr("Obsidian Studio (Dark)"), QStringLiteral("obsidian"));
+    themeCombo_->addItem(tr("Warm Paper (Light)"), QStringLiteral("paper"));
     themeRow->addWidget(themeCombo_, 1);
     layout->addLayout(themeRow);
 
-    startMinimizedCheck_ = new QCheckBox(QStringLiteral("Start DOPE silently in the Windows system tray"), page);
-    minimizeToTrayCheck_ = new QCheckBox(QStringLiteral("Minimize main window to system tray"), page);
-    closeToTrayCheck_ = new QCheckBox(QStringLiteral("Keep running in system tray when closing window"), page);
-    autoSniffClipboardCheck_ = new QCheckBox(QStringLiteral("Monitor clipboard for HTTP/HTTPS and magnet links"), page);
-    confirmBrowserDownloadCheck_ = new QCheckBox(QStringLiteral("Show Download File Info dialog before starting captured downloads"), page);
-    showCompleteDialogCheck_ = new QCheckBox(QStringLiteral("Show completion dialog when downloads finish"), page);
-    minimizeProgressToTrayCheck_ = new QCheckBox(QStringLiteral("Minimize individual progress windows into tray"), page);
-    floatingButtonCheck_ = new QCheckBox(QStringLiteral("Show floating Download Video overlay on web players"), page);
+    auto* languageRow = new QHBoxLayout();
+    languageRow->addWidget(new QLabel(tr("Language:"), page));
+    languageCombo_ = new QComboBox(page);
+    for (const LanguageOption& lang : AvailableLanguages()) {
+        languageCombo_->addItem(lang.displayName, lang.code);
+    }
+    languageCombo_->setToolTip(tr("Changes take effect after restarting DOPE"));
+    languageRow->addWidget(languageCombo_, 1);
+    layout->addLayout(languageRow);
+
+    startMinimizedCheck_ = new QCheckBox(tr("Start DOPE silently in the Windows system tray"), page);
+    minimizeToTrayCheck_ = new QCheckBox(tr("Minimize main window to system tray"), page);
+    closeToTrayCheck_ = new QCheckBox(tr("Keep running in system tray when closing window"), page);
+    autoSniffClipboardCheck_ = new QCheckBox(tr("Monitor clipboard for HTTP/HTTPS and magnet links"), page);
+    confirmBrowserDownloadCheck_ = new QCheckBox(tr("Show Download File Info dialog before starting captured downloads"), page);
+    showCompleteDialogCheck_ = new QCheckBox(tr("Show completion dialog when downloads finish"), page);
+    minimizeProgressToTrayCheck_ = new QCheckBox(tr("Minimize individual progress windows into tray"), page);
+    floatingButtonCheck_ = new QCheckBox(tr("Show floating Download Video overlay on web players"), page);
 
     layout->addWidget(startMinimizedCheck_);
     layout->addWidget(minimizeToTrayCheck_);
@@ -126,14 +137,14 @@ void SettingsDialog::SetupDownloadsTab(QWidget* page) {
     layout->setContentsMargins(16, 16, 16, 16);
     layout->setSpacing(14);
 
-    auto* pathGroup = new QGroupBox(QStringLiteral("Default Save Directory"), page);
+    auto* pathGroup = new QGroupBox(tr("Default Save Directory"), page);
     auto* pathRow = new QHBoxLayout(pathGroup);
 
     defaultDirEdit_ = new QLineEdit(pathGroup);
-    auto* browseBtn = new QPushButton(IconProvider::Folder(), QStringLiteral("  Browse..."), pathGroup);
+    auto* browseBtn = new QPushButton(IconProvider::Folder(), tr("  Browse..."), pathGroup);
     browseBtn->setIconSize(QSize(16, 16));
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
-        QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("Select Default Download Directory"), defaultDirEdit_->text());
+        QString dir = QFileDialog::getExistingDirectory(this, tr("Select Default Download Directory"), defaultDirEdit_->text());
         if (!dir.isEmpty()) defaultDirEdit_->setText(QDir::toNativeSeparators(dir));
     });
 
@@ -141,22 +152,22 @@ void SettingsDialog::SetupDownloadsTab(QWidget* page) {
     pathRow->addWidget(browseBtn);
     layout->addWidget(pathGroup);
 
-    auto* hashGroup = new QGroupBox(QStringLiteral("Integrity Verification"), page);
+    auto* hashGroup = new QGroupBox(tr("Integrity Verification"), page);
     auto* hashLayout = new QVBoxLayout(hashGroup);
-    autoVerifyHashCheck_ = new QCheckBox(QStringLiteral("Compute SHA-256 checksum automatically in background after completion"), hashGroup);
+    autoVerifyHashCheck_ = new QCheckBox(tr("Compute SHA-256 checksum automatically in background after completion"), hashGroup);
     hashLayout->addWidget(autoVerifyHashCheck_);
 
     auto* threshRow = new QHBoxLayout();
-    threshRow->addWidget(new QLabel(QStringLiteral("Auto-verify files up to (MB):"), hashGroup));
+    threshRow->addWidget(new QLabel(tr("Auto-verify files up to (MB):"), hashGroup));
     autoVerifyMaxMbSpin_ = new QSpinBox(hashGroup);
     autoVerifyMaxMbSpin_->setRange(16, 102400);
-    autoVerifyMaxMbSpin_->setSuffix(QStringLiteral(" MB"));
+    autoVerifyMaxMbSpin_->setSuffix(tr(" MB"));
     threshRow->addWidget(autoVerifyMaxMbSpin_);
     threshRow->addStretch();
     hashLayout->addLayout(threshRow);
     layout->addWidget(hashGroup);
 
-    auto* note = new QLabel(QStringLiteral("NTFS drives use instant zero-fill sparse allocation. exFAT drives automatically use lock-free segmented streaming + append-and-delete merge so 200 GB+ files never freeze."), page);
+    auto* note = new QLabel(tr("NTFS drives use instant zero-fill sparse allocation. exFAT drives automatically use lock-free segmented streaming + append-and-delete merge so 200 GB+ files never freeze."), page);
     note->setWordWrap(true);
     note->setStyleSheet("color: #8E96A4; font-size: 11.5px;");
     layout->addWidget(note);
@@ -170,23 +181,23 @@ void SettingsDialog::SetupConnectionsTab(QWidget* page) {
 
     maxConnsPerTaskSpin_ = new QSpinBox(page);
     maxConnsPerTaskSpin_->setRange(1, 32);
-    maxConnsPerTaskSpin_->setToolTip(QStringLiteral("Number of parallel HTTP byte-range sockets per download (16 recommended)"));
+    maxConnsPerTaskSpin_->setToolTip(tr("Number of parallel HTTP byte-range sockets per download (16 recommended)"));
 
     maxActiveTasksSpin_ = new QSpinBox(page);
     maxActiveTasksSpin_->setRange(1, 20);
 
     globalDownLimitSpin_ = new QSpinBox(page);
     globalDownLimitSpin_->setRange(0, 1000000);
-    globalDownLimitSpin_->setSuffix(QStringLiteral(" KB/s (0 = Unlimited)"));
+    globalDownLimitSpin_->setSuffix(tr(" KB/s (0 = Unlimited)"));
 
     globalUpLimitSpin_ = new QSpinBox(page);
     globalUpLimitSpin_->setRange(0, 1000000);
-    globalUpLimitSpin_->setSuffix(QStringLiteral(" KB/s (0 = Unlimited)"));
+    globalUpLimitSpin_->setSuffix(tr(" KB/s (0 = Unlimited)"));
 
-    layout->addRow(QStringLiteral("Max Sockets per Download:"), maxConnsPerTaskSpin_);
-    layout->addRow(QStringLiteral("Max Concurrent Transfers:"), maxActiveTasksSpin_);
-    layout->addRow(QStringLiteral("Global Download Speed Limit:"), globalDownLimitSpin_);
-    layout->addRow(QStringLiteral("Global Upload Speed Limit:"), globalUpLimitSpin_);
+    layout->addRow(tr("Max Sockets per Download:"), maxConnsPerTaskSpin_);
+    layout->addRow(tr("Max Concurrent Transfers:"), maxActiveTasksSpin_);
+    layout->addRow(tr("Global Download Speed Limit:"), globalDownLimitSpin_);
+    layout->addRow(tr("Global Upload Speed Limit:"), globalUpLimitSpin_);
 }
 
 void SettingsDialog::SetupCategoriesTab(QWidget* page) {
@@ -197,10 +208,10 @@ void SettingsDialog::SetupCategoriesTab(QWidget* page) {
     auto addCatRow = [&](const QString& label, QLineEdit*& edit) {
         auto* row = new QHBoxLayout();
         edit = new QLineEdit(page);
-        edit->setPlaceholderText(QStringLiteral("Leave empty to use Default Directory"));
-        auto* btn = new QPushButton(QStringLiteral("Browse"), page);
+        edit->setPlaceholderText(tr("Leave empty to use Default Directory"));
+        auto* btn = new QPushButton(tr("Browse"), page);
         connect(btn, &QPushButton::clicked, this, [this, edit]() {
-            QString d = QFileDialog::getExistingDirectory(this, QStringLiteral("Select Category Folder"), edit->text());
+            QString d = QFileDialog::getExistingDirectory(this, tr("Select Category Folder"), edit->text());
             if (!d.isEmpty()) edit->setText(QDir::toNativeSeparators(d));
         });
         row->addWidget(edit, 1);
@@ -208,12 +219,12 @@ void SettingsDialog::SetupCategoriesTab(QWidget* page) {
         layout->addRow(label, row);
     };
 
-    addCatRow(QStringLiteral("Video:"), catVideoEdit_);
-    addCatRow(QStringLiteral("Games & Archives:"), catGamesEdit_);
-    addCatRow(QStringLiteral("Programs:"), catProgramsEdit_);
-    addCatRow(QStringLiteral("Music:"), catMusicEdit_);
-    addCatRow(QStringLiteral("Documents:"), catDocsEdit_);
-    addCatRow(QStringLiteral("General:"), catGeneralEdit_);
+    addCatRow(tr("Video:"), catVideoEdit_);
+    addCatRow(tr("Games & Archives:"), catGamesEdit_);
+    addCatRow(tr("Programs:"), catProgramsEdit_);
+    addCatRow(tr("Music:"), catMusicEdit_);
+    addCatRow(tr("Documents:"), catDocsEdit_);
+    addCatRow(tr("General:"), catGeneralEdit_);
 }
 
 void SettingsDialog::SetupBitTorrentTab(QWidget* page) {
@@ -224,10 +235,10 @@ void SettingsDialog::SetupBitTorrentTab(QWidget* page) {
     torrentPortSpin_ = new QSpinBox(page);
     torrentPortSpin_->setRange(1024, 65535);
 
-    enableDhtCheck_ = new QCheckBox(QStringLiteral("Enable DHT (Distributed Hash Table)"), page);
-    enablePexCheck_ = new QCheckBox(QStringLiteral("Enable Peer Exchange (PEX) & Local Service Discovery"), page);
+    enableDhtCheck_ = new QCheckBox(tr("Enable DHT (Distributed Hash Table)"), page);
+    enablePexCheck_ = new QCheckBox(tr("Enable Peer Exchange (PEX) & Local Service Discovery"), page);
 
-    layout->addRow(QStringLiteral("Incoming Listening Port:"), torrentPortSpin_);
+    layout->addRow(tr("Incoming Listening Port:"), torrentPortSpin_);
     layout->addRow(QString(), enableDhtCheck_);
     layout->addRow(QString(), enablePexCheck_);
 }
@@ -237,7 +248,7 @@ void SettingsDialog::SetupBrowserTab(QWidget* page) {
     layout->setContentsMargins(16, 16, 16, 16);
     layout->setSpacing(12);
 
-    auto* statusGroup = new QGroupBox(QStringLiteral("Native Messaging Host Registry Status"), page);
+    auto* statusGroup = new QGroupBox(tr("Native Messaging Host Registry Status"), page);
     auto* statusLayout = new QVBoxLayout(statusGroup);
 
     auto checkKey = [](const QString& regPath) -> bool {
@@ -245,19 +256,21 @@ void SettingsDialog::SetupBrowserTab(QWidget* page) {
         return !s.value(QStringLiteral(".")).toString().isEmpty();
     };
 
+    const QString registered = tr("Registered");
+    const QString notRegistered = tr("Not registered");
     QStringList browsers = {
-        QString("Chrome: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.dope.download_manager") ? "Registered" : "Not registered"),
-        QString("Brave: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\BraveSoftware\\Brave-Browser\\NativeMessagingHosts\\com.dope.download_manager") ? "Registered" : "Not registered"),
-        QString("Edge: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.dope.download_manager") ? "Registered" : "Not registered"),
-        QString("Opera: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Opera Software\\Opera Stable\\NativeMessagingHosts\\com.dope.download_manager") ? "Registered" : "Not registered"),
-        QString("Vivaldi: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Vivaldi\\NativeMessagingHosts\\com.dope.download_manager") ? "Registered" : "Not registered"),
-        QString("Firefox: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Mozilla\\NativeMessagingHosts\\com.dope.download_manager") ? "Registered" : "Not registered")
+        QString("Chrome: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.dope.download_manager") ? registered : notRegistered),
+        QString("Brave: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\BraveSoftware\\Brave-Browser\\NativeMessagingHosts\\com.dope.download_manager") ? registered : notRegistered),
+        QString("Edge: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.dope.download_manager") ? registered : notRegistered),
+        QString("Opera: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Opera Software\\Opera Stable\\NativeMessagingHosts\\com.dope.download_manager") ? registered : notRegistered),
+        QString("Vivaldi: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Vivaldi\\NativeMessagingHosts\\com.dope.download_manager") ? registered : notRegistered),
+        QString("Firefox: %1").arg(checkKey("HKEY_CURRENT_USER\\Software\\Mozilla\\NativeMessagingHosts\\com.dope.download_manager") ? registered : notRegistered)
     };
     auto* statusLbl = new QLabel(browsers.join(QStringLiteral("\n")), statusGroup);
     statusLbl->setStyleSheet("font-family: \"Cascadia Code\", \"Consolas\", monospace; font-size: 11.5px; color: #C7CBD3;");
     statusLayout->addWidget(statusLbl);
 
-    auto* regBtn = new QPushButton(QStringLiteral("Register All Browsers Now"), statusGroup);
+    auto* regBtn = new QPushButton(tr("Register All Browsers Now"), statusGroup);
     regBtn->setObjectName(QStringLiteral("primaryButton"));
     connect(regBtn, &QPushButton::clicked, this, [this]() {
         QString scriptPath = QCoreApplication::applicationDirPath() + "/../register_native_host.ps1";
@@ -267,14 +280,14 @@ void SettingsDialog::SetupBrowserTab(QWidget* page) {
         if (QFileInfo::exists(scriptPath)) {
             QProcess::execute(QStringLiteral("powershell.exe"),
                               {QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"), QStringLiteral("-File"), QDir::toNativeSeparators(scriptPath)});
-            QMessageBox::information(this, QStringLiteral("Browsers Registered"),
-                                     QStringLiteral("DOPE Native Messaging Host registered for Chrome, Brave, Edge, Opera, Vivaldi, and Firefox."));
+            QMessageBox::information(this, tr("Browsers Registered"),
+                                     tr("DOPE Native Messaging Host registered for Chrome, Brave, Edge, Opera, Vivaldi, and Firefox."));
         }
     });
     statusLayout->addWidget(regBtn, 0, Qt::AlignLeft);
     layout->addWidget(statusGroup);
 
-    auto* extHint = new QLabel(QStringLiteral("Load the unpacked extension from DOPE/extension (Chromium MV3) or use manifest.firefox.json for Firefox. Hold Alt while clicking a browser link to bypass DOPE capture for that click."), page);
+    auto* extHint = new QLabel(tr("Load the unpacked extension from DOPE/extension (Chromium MV3) or use manifest.firefox.json for Firefox. Hold Alt while clicking a browser link to bypass DOPE capture for that click."), page);
     extHint->setWordWrap(true);
     extHint->setStyleSheet("color: #8E96A4; font-size: 11.5px;");
     layout->addWidget(extHint);
@@ -293,9 +306,9 @@ void SettingsDialog::SetupAboutTab(QWidget* page) {
     topRow->addWidget(logoLbl);
 
     auto* titleCol = new QVBoxLayout();
-    auto* nameLbl = new QLabel(QStringLiteral("DOPE \u2014 Dynamic Optimization & Peer Engine"), page);
+    auto* nameLbl = new QLabel(tr("DOPE — Dynamic Optimization & Peer Engine"), page);
     nameLbl->setStyleSheet("font-size: 16px; font-weight: 700;");
-    auto* verLbl = new QLabel(QString("Version %1 (Windows x64)").arg(QStringLiteral(DOPE_VERSION_STR)), page);
+    auto* verLbl = new QLabel(tr("Version %1 (Windows x64)").arg(QStringLiteral(DOPE_VERSION_STR)), page);
     verLbl->setStyleSheet("color: #34D399; font-size: 12.5px; font-weight: 600;");
     titleCol->addWidget(nameLbl);
     titleCol->addWidget(verLbl);
@@ -303,9 +316,9 @@ void SettingsDialog::SetupAboutTab(QWidget* page) {
     layout->addLayout(topRow);
 
     auto* stackLbl = new QLabel(
-        QStringLiteral("Engine Stack: C++20 · Qt 6.7 · libcurl (Schannel TLS) · libtorrent 2.0 · SQLite3 WAL · yt-dlp\n"
-                       "Storage Architecture: NTFS Instant Sparse + exFAT Lock-Free Segmented Streaming Merge\n"
-                       "License: GNU GPL-3.0 Open Source"),
+        tr("Engine Stack: C++20 · Qt 6.7 · libcurl (Schannel TLS) · libtorrent 2.0 · SQLite3 WAL · yt-dlp\n"
+           "Storage Architecture: NTFS Instant Sparse + exFAT Lock-Free Segmented Streaming Merge\n"
+           "License: GNU GPL-3.0 Open Source"),
         page);
     stackLbl->setStyleSheet("color: #9CA3AF; font-size: 12px; line-height: 1.5;");
     stackLbl->setWordWrap(true);
@@ -318,6 +331,11 @@ void SettingsDialog::LoadSettings() {
     QString theme = QString::fromStdString(cfg.GetString("ui.theme", "obsidian"));
     int tIdx = themeCombo_->findData(theme);
     if (tIdx >= 0) themeCombo_->setCurrentIndex(tIdx);
+
+    QString language = QString::fromStdString(cfg.GetString("ui.language", kLanguageSystem));
+    int lIdx = languageCombo_->findData(language);
+    // A saved language whose translation is no longer shipped falls back to "System default".
+    languageCombo_->setCurrentIndex(lIdx >= 0 ? lIdx : 0);
 
     defaultDirEdit_->setText(QDir::toNativeSeparators(QString::fromStdString(cfg.GetString("downloads.default_path"))));
     maxActiveTasksSpin_->setValue(static_cast<int>(cfg.GetInt("network.max_active_tasks", 5)));
@@ -368,6 +386,10 @@ void SettingsDialog::SaveSettings() {
     setStr("ui.theme", theme.toStdString());
     setBool("ui.dark_mode", theme != "paper");
 
+    const QString language = languageCombo_->currentData().toString();
+    const bool languageChanged = language.toStdString() != cfg.GetString("ui.language", kLanguageSystem);
+    setStr("ui.language", language.toStdString());
+
     setStr("downloads.default_path", QDir::fromNativeSeparators(defaultDirEdit_->text().trimmed()).toStdString());
     setInt("network.max_active_tasks", maxActiveTasksSpin_->value());
     setInt("network.max_connections_per_task", maxConnsPerTaskSpin_->value());
@@ -401,6 +423,11 @@ void SettingsDialog::SaveSettings() {
     dm.SetGlobalSpeedLimit(dlBps, ulBps);
 
     emit ThemeChanged(theme);
+
+    if (languageChanged) {
+        QMessageBox::information(this, tr("Language Changed"),
+                                 tr("The new language will be used the next time you start DOPE."));
+    }
 }
 
 } // namespace dope::ui

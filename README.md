@@ -108,7 +108,7 @@ Grab the latest release from [GitHub Releases](https://github.com/Dopevibe/dope/
 
 ## Building from Source
 
-**Requirements:** CMake 3.25+, Ninja, C++20 compiler (MinGW-w64 GCC on Windows or GCC/Clang on Linux), Qt 6.7+ (`Core`, `Gui`, `Widgets`, `Svg`, `Network`), `libcurl`, `SQLite3`, and `libtorrent-rasterbar 2.0`.
+**Requirements:** CMake 3.25+, Ninja, C++20 compiler (MinGW-w64 GCC on Windows or GCC/Clang on Linux), Qt 6.7+ (`Core`, `Gui`, `Widgets`, `Svg`, `Network`, plus `LinguistTools` for translations), `libcurl`, `SQLite3`, and `libtorrent-rasterbar 2.0`.
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -125,6 +125,7 @@ DOPE is an open-source project, and contributions are welcome.
 - **C++ / Qt developers:** Help improve downloads, fix bugs, and work on the desktop app.
 - **WebExtension developers:** Improve browser support, video detection, and extension compatibility.
 - **Linux developers:** Help with packaging (`.deb`, AppImage, Flatpak), installation, and testing across distributions.
+- **Translators:** Translate DOPE into your language. See [docs/translating.md](docs/translating.md).
 
 Found a bug or have an idea? [Open an issue](https://github.com/Dopevibe/dope/issues/new/choose) (attach logs from **Help > Open Logs Folder** if something crashed). Want to contribute code? Read [CONTRIBUTING.md](CONTRIBUTING.md), fork the repository, and send a pull request.
 

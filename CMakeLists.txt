@@ -178,6 +178,8 @@ add_library(dope_ui STATIC
     src/ui/dialogs/AboutDialog.hpp
     src/ui/dialogs/AboutDialog.cpp
     src/ui/MainWindow.cpp
+    src/ui/Translations.hpp
+    src/ui/Translations.cpp
 )
 
 target_include_directories(dope_ui PUBLIC
@@ -212,6 +214,37 @@ if(WIN32)
 else()
     add_executable(dope ${DOPE_SOURCES})
     target_link_libraries(dope PRIVATE dope_ui dope_core Qt6::Widgets Qt6::Network)
+endif()
+
+# UI translations (Qt Linguist). To add a language, list translations/dope_<locale>.ts here and run
+#   cmake --build build --target update_translations
+# Compiled .qm files are embedded into dope under :/i18n. See docs/translating.md.
+set(DOPE_TS_FILES
+    translations/dope_en.ts
+)
+find_package(Qt6 QUIET COMPONENTS LinguistTools)
+if(Qt6LinguistTools_FOUND)
+    if(Qt6_VERSION VERSION_GREATER_EQUAL 6.7)
+        qt_add_translations(dope
+            SOURCE_TARGETS dope dope_ui
+            TS_FILES ${DOPE_TS_FILES}
+            RESOURCE_PREFIX /i18n
+            LUPDATE_OPTIONS -locations relative
+        )
+    else()
+        # Qt 6.2 - 6.6 (e.g. Ubuntu 24.04 packages) has no SOURCE_TARGETS: pass the sources explicitly.
+        get_target_property(DOPE_UI_SOURCES dope_ui SOURCES)
+        qt_add_translations(dope
+            TS_FILES ${DOPE_TS_FILES}
+            SOURCES src/main.cpp ${DOPE_UI_SOURCES}
+            INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/src
+            RESOURCE_PREFIX /i18n
+            LUPDATE_OPTIONS -locations relative
+        )
+    endif()
+else()
+    message(WARNING "Qt6 LinguistTools not found: building DOPE without UI translations. "
+                    "Install Qt Linguist tools (Debian/Ubuntu: qt6-tools-dev qt6-l10n-tools, MSYS2: qt6-tools).")
 endif()
 
 # Windows Chromium Native Messaging Host binary
