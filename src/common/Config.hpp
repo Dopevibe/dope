@@ -59,6 +59,7 @@ public:
         SetBool("ui.start_minimized", false);
         SetBool("ui.dark_mode", true);
         SetString("ui.theme", "obsidian");
+        SetString("ui.language", "system");
         SetBool("ui.minimize_to_tray", true);
         SetBool("ui.close_to_tray", true);
         SetBool("ui.show_confirm_dialog", true);

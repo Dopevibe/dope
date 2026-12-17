@@ -10,6 +10,7 @@
 #include "core/Application.hpp"
 #include "core/DownloadManager.hpp"
 #include "ui/MainWindow.hpp"
+#include "ui/Translations.hpp"
 #include "ui/dialogs/AddUrlDialog.hpp"
 #include "ui/dialogs/AddTorrentDialog.hpp"
 #include "ui/dialogs/SettingsDialog.hpp"
@@ -186,6 +187,9 @@ int main(int argc, char* argv[]) {
 #ifdef _WIN32
     RegisterWindowsShellAssociations();
 #endif
+
+    // Install UI translations now that persisted settings are loaded and before any window is built.
+    dope::ui::InstallTranslators(qtApp, QString::fromStdString(dope::Config::Instance().GetString("ui.language", "system")));
 
     // Check for headless CLI download/resume modes
     for (int i = 1; i < argc; ++i) {

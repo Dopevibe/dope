@@ -33,6 +33,7 @@ private:
     QTabWidget* tabs_{nullptr};
 
     QComboBox* themeCombo_{nullptr};
+    QComboBox* languageCombo_{nullptr};
     QLineEdit* defaultDirEdit_{nullptr};
     QSpinBox* maxActiveTasksSpin_{nullptr};
     QSpinBox* maxConnsPerTaskSpin_{nullptr};
